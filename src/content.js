@@ -120,14 +120,15 @@ class Instance {
 		this._removeExisting();
 		this._create();
 		this._bind();
-		this._loadSavedSpeed();
-		this._updateRateDisplay();
-		this._updateControlVisibility();
-		this._insert();
+		this._loadSavedSpeed().then(() => {
+			this._updateRateDisplay();
+			this._updateControlVisibility();
+			this._insert();
+		});
 	}
 
 	async _loadSavedSpeed() {
-		const values = await chrome.storage.local.get({ "save-speed": "always", "last-speed": 1.0 });
+		const values = await chrome.storage.local.get({ "save-speed": "never", "last-speed": 1.0 });
 		console.debug("LOADED: ", values);
 
 		if (values["save-speed"] === "always") {
@@ -285,6 +286,11 @@ class Instance {
 			}
 		};
 		chrome.storage.onChanged.addListener(this._boundStorageChanged);
+
+		this._boundNavFinish = () => {
+			this._loadSavedSpeed().then(() => this._updateRateDisplay());
+		};
+		document.addEventListener("yt-navigate-finish", this._boundNavFinish);
 	}
 
 	destroy() {
@@ -292,6 +298,7 @@ class Instance {
 		chrome.storage.onChanged.removeListener(this._boundStorageChanged);
 		this._display.removeEventListener("mouseenter", this._boundShowSlider);
 		this._chromeControls.removeEventListener("mouseleave", this._boundHideSlider);
+		document.removeEventListener("yt-navigate-finish", this._boundNavFinish);
 		if (this._container && this._container.parentNode) {
 			this._container.remove();
 		}
