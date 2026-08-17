@@ -178,8 +178,8 @@ class Instance {
 			style.textContent = `
             .pbspeed-slider::-webkit-slider-thumb {
                 -webkit-appearance: none;
-                width: 16px;
-                height: 16px;
+                width: 12px;
+                height: 12px;
                 border-radius: 50%;
                 background: rgba(255, 255, 255, 1);
                 cursor: pointer;
@@ -196,17 +196,19 @@ class Instance {
                 box-shadow: 0 0 2px rgba(0,0,0,0.5);
             }
             .pbspeed-slider::-webkit-slider-runnable-track {
-                height: 0.3em;
+                height: 2px;
                 border-radius: 4px;
-                background: linear-gradient(to right, #fff var(--fill, 0%), #555 var(--fill, 0%));
-            }
+                background: linear-gradient(to right, #fff var(--fill, 0%), rgba(255, 255, 255, 0.2) var(--fill, 0%));
+            	width: 60px;
+				}
             .pbspeed-slider::-moz-range-track {
-                height: 0.3em;
+                height: 2px;
                 border-radius: 4px;
-                background: #555;
+                background: rgba(255, 255, 255, 0.2);
+				width: 60px;
             }
             .pbspeed-slider::-moz-range-progress {
-                height: 0.3em;
+                height: 2px;
                 border-radius: 4px;
                 background: #fff;
             }
@@ -247,7 +249,7 @@ class Instance {
 			document.head.appendChild(style);
 		}
 		let sliderHTML = `<input id="slider" class="pbspeed-slider" type="range" min="0" max="5" step="0.1" style="
-			height: 0.5em;
+			height: 0.4em;
 			-webkit-appearance: none;
 			outline: none;
 			border-radius: 4px;
@@ -265,6 +267,20 @@ class Instance {
 		this._video.addEventListener("ratechange", this._boundRateChange);
 
 		this._slider.addEventListener("input", this._onSliderInput.bind(this));
+
+		this._boundPointerDown = this._onTrackPointerDown.bind(this);
+		this._boundPointerMove = this._onTrackPointerMove.bind(this);
+		this._boundPointerUp = this._onTrackPointerUp.bind(this);
+		this._container.addEventListener("pointerdown", this._boundPointerDown);
+		this._container.addEventListener("pointermove", this._boundPointerMove);
+		this._container.addEventListener("pointerup", this._boundPointerUp);
+		this._container.addEventListener("pointercancel", this._boundPointerUp);
+
+		this._boundPointerLeave = () => {
+			this._isDragging = false;
+			this._container.style.cursor = "";
+		};
+		this._container.addEventListener("pointerleave", this._boundPointerLeave);
 
 		this._container.addEventListener("wheel", this._onSliderWheel.bind(this));
 
@@ -298,7 +314,11 @@ class Instance {
 		chrome.storage.onChanged.removeListener(this._boundStorageChanged);
 		this._display.removeEventListener("mouseenter", this._boundShowSlider);
 		this._chromeControls.removeEventListener("mouseleave", this._boundHideSlider);
-		document.removeEventListener("yt-navigate-finish", this._boundNavFinish);
+		this._container.removeEventListener("pointerdown", this._boundPointerDown);
+		this._container.removeEventListener("pointermove", this._boundPointerMove);
+		this._container.removeEventListener("pointerup", this._boundPointerUp);
+		this._container.removeEventListener("pointercancel", this._boundPointerUp);
+		this._container.removeEventListener("pointerleave", this._boundPointerLeave);
 		if (this._container && this._container.parentNode) {
 			this._container.remove();
 		}
@@ -323,6 +343,58 @@ class Instance {
 	}
 	_onSliderInput(e) {
 		this._video.playbackRate = parseFloat(e.target.value);
+		this._updateSliderFill();
+		this._rateDisplay.innerText = `${parseFloat(e.target.value).toLocaleString(undefined, {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		})}x`;
+		this._saveCurrentSpeed();
+	}
+	// Nur oberhalb/unterhalb des Sliders klickbar + verschiebbar,
+	// horizontal auf die Slider-Breite begrenzt.
+	_onTrackPointerDown(e) {
+		const slider = this._slider;
+		if (!slider.offsetWidth || this._display.contains(e.target)) return;
+
+		const rect = slider.getBoundingClientRect();
+		if (e.clientX < rect.left || e.clientX > rect.right) return;
+
+		e.preventDefault();
+		this._container.setPointerCapture(e.pointerId);
+		this._isDragging = true;
+		this._setSpeedFromX(e.clientX, rect);
+	}
+	_onTrackPointerMove(e) {
+		if (this._isDragging) {
+			this._setSpeedFromX(e.clientX, this._slider.getBoundingClientRect());
+			return;
+		}
+		const rect = this._slider.getBoundingClientRect();
+		const canInteract = e.clientX >= rect.left && e.clientX <= rect.right;
+		this._container.style.cursor = canInteract ? "pointer" : "default";
+	}
+	_onTrackPointerUp() {
+		this._isDragging = false;
+	}
+	_setSpeedFromX(clientX, rect) {
+		const slider = this._slider;
+		const x = Math.max(rect.left, Math.min(rect.right, clientX));
+		const min = parseFloat(slider.min);
+		const max = parseFloat(slider.max);
+		const step = parseFloat(slider.step) || 0.1;
+		const pct = (x - rect.left) / rect.width;
+
+		let newRate = min + pct * (max - min);
+		newRate = Math.round(newRate / step) * step;
+		newRate = Math.max(min, Math.min(max, newRate));
+
+		slider.value = newRate;
+		this._video.playbackRate = newRate;
+		this._updateSliderFill();
+		this._rateDisplay.innerText = `${newRate.toLocaleString(undefined, {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		})}x`;
 		this._saveCurrentSpeed();
 	}
 	_updateSliderFill() {
