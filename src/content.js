@@ -123,6 +123,7 @@ class Instance {
 		this._loadSavedSpeed().then(() => {
 			this._updateRateDisplay();
 			this._updateControlVisibility();
+			this._updateValueVisibility();
 			this._insert();
 		});
 	}
@@ -163,11 +164,14 @@ class Instance {
 			background: rgba(0, 0, 0, 0.3);
 		`;
 
-		const speedIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" style="
+		let inner = document.createElement("div");
+		inner.className = "pbspeed-inner";
+
+		const speedIcon = `<svg class="pbspeed-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" style="
 			display: inline;
 			vertical-align: middle;
 			margin-right: 2px;
-		" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 5v7l4 2.5"/></svg>`;
+		" fill="currentColor"><path d="M12 1c1.44 0 2.87.28 4.21.83a11 11 0 0 1 3.45 2.27l-1.81 1.05A9 9 0 0 0 3 12a9 9 0 0 0 18-.00l-.01-.44a8.99 8.99 0 0 0-.14-1.20l1.81-1.05A11.00 11.00 0 0 1 10.51 22.9 11 11 0 0 1 12 1Zm7.08 6.25-7.96 3.25a1.74 1.74 0 1 0 1.73 2.99l6.8-5.26a.57.57 0 0 0-.56-.98Z"></path></svg>`;
 		let displayHTML = `<div class="rdisplay" style="
 			font-size: 120%;
 			user-select: none;
@@ -181,50 +185,54 @@ class Instance {
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: rgba(255, 255, 255, 1);
+                background: #eee;
                 cursor: pointer;
                 border: none;
-                box-shadow: 0 0 2px rgba(0,0,0,0.5);
             }
             .pbspeed-slider::-moz-range-thumb {
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: rgba(255, 255, 255, 1);
+                background: #eee;
                 cursor: pointer;
                 border: none;
-                box-shadow: 0 0 2px rgba(0,0,0,0.5);
             }
             .pbspeed-slider::-webkit-slider-runnable-track {
                 height: 2px;
-                border-radius: 4px;
-                background: linear-gradient(to right, #fff var(--fill, 0%), rgba(255, 255, 255, 0.2) var(--fill, 0%));
+                border-radius: 2px;
+                background: linear-gradient(to right, #eee var(--fill, 0%), rgba(255, 255, 255, 0.25) var(--fill, 0%));
             	width: 60px;
 				}
             .pbspeed-slider::-moz-range-track {
-                height: 2px;
-                border-radius: 4px;
-                background: rgba(255, 255, 255, 0.2);
+                height: 2.5px;
+                border-radius: 2px;
+                background: rgba(255, 255, 255, 0.25);
 				width: 60px;
             }
             .pbspeed-slider::-moz-range-progress {
-                height: 2px;
-                border-radius: 4px;
-                background: #fff;
+                height: 2.5px;
+                border-radius: 2px;
+                background: #eee;
+            }
+            .pbspeed-inner {
+                margin: 8px 0 !important;
+                border-radius: 28px !important;
+                background: rgba(0, 0, 0, 0) !important;
+                transition: background 0.2s !important;
+                display: flex !important;
+                align-items: center !important;
+            }
+            .pbspeed-inner:hover {
+                background: rgba(255, 255, 255, 0.1) !important;
             }
             .rdisplay {
-                margin: 8px 0 !important;
-                padding: 0 8px !important;
+                padding: 0 3px !important;
                 border-radius: 28px !important;
-                background:rgba(0, 0, 0, 0) !important;
-                transition: background 0.2s !important;
+                background: rgba(0, 0, 0, 0) !important;
                 display: flex !important;
                 align-items: center !important;
                 height: 32px !important;
             }
-            .rdisplay:hover {
-                background: rgba(255, 255, 255, 0.1) !important;
-            } 
             .pbspeed-slider {
                 width: 0 !important;
                 min-width: 0 !important;
@@ -241,9 +249,14 @@ class Instance {
                 width: 5em !important;
                 opacity: 1;
                 margin: 12px !important;
+                margin-left: 0 !important;
             }
             .pbspeed-value {
                 padding-left: 4px !important;
+            }
+            .pbspeed-icon {
+                transform: scaleX(-1);
+                transition: transform 0.1s ease !important;
             }
         `;
 			document.head.appendChild(style);
@@ -255,11 +268,14 @@ class Instance {
 			border-radius: 4px;
 			cursor: pointer;
 		"/>`;
-		container.innerHTML = `${displayHTML}${sliderHTML}`;
+		inner.innerHTML = `${displayHTML}${sliderHTML}`;
+		container.appendChild(inner);
 
 		this._container = container;
+		this._inner = inner;
 		this._display = container.querySelector(".rdisplay");
 		this._rateDisplay = this._display.querySelector(".pbspeed-value");
+		this._icon = container.querySelector(".pbspeed-icon");
 		this._slider = container.querySelector(".pbspeed-slider");
 	}
 	_bind() {
@@ -297,8 +313,13 @@ class Instance {
 		this._updateSliderRange();
 
 		this._boundStorageChanged = (changes, area) => {
-			if (area === "local" && (changes["min-speed"] || changes["max-speed"] || changes["wheel-step"])) {
-				this._updateSliderRange();
+			if (area === "local") {
+				if (changes["min-speed"] || changes["max-speed"] || changes["wheel-step"]) {
+					this._updateSliderRange();
+				}
+				if (changes["show-value"]) {
+					this._updateValueVisibility();
+				}
 			}
 		};
 		chrome.storage.onChanged.addListener(this._boundStorageChanged);
@@ -326,7 +347,7 @@ class Instance {
 	async _updateSliderRange() {
 		let values = await chrome.storage.local.get({
 			"min-speed": 0,
-			"max-speed": 5.0,
+			"max-speed": 3.0,
 			"wheel-step": 0.1,
 		});
 
@@ -334,20 +355,38 @@ class Instance {
 		this._slider.max = values["max-speed"];
 		this._slider.step = values["wheel-step"];
 		this._updateSliderFill();
+		this._updateIconRotation(this._video.playbackRate);
 	}
 	_updateRateDisplay() {
 		let value = this._video.playbackRate;
-		this._rateDisplay.innerText = `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 		this._slider.value = value;
 		this._updateSliderFill();
+		this._renderRate(value);
+	}
+	_renderRate(value) {
+		this._rateDisplay.innerText = `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
+		this._updateIconRotation(value);
+	}
+	_updateIconRotation(value) {
+		const icon = this._icon;
+		if (!icon) return;
+		const min = parseFloat(this._slider.min);
+		const max = parseFloat(this._slider.max);
+		let angle;
+		if (value <= 1) {
+			const span = 1 - min;
+			angle = span > 0 ? -90 * ((1 - value) / span) : 0;
+		} else {
+			const span = max - 1;
+			angle = span > 0 ? 180 * ((value - 1) / span) : 0;
+		}
+		angle = Math.max(-90, Math.min(180, angle));
+		icon.style.transform = `rotate(${angle}deg) scaleX(-1)`;
 	}
 	_onSliderInput(e) {
 		this._video.playbackRate = parseFloat(e.target.value);
 		this._updateSliderFill();
-		this._rateDisplay.innerText = `${parseFloat(e.target.value).toLocaleString(undefined, {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
-		})}x`;
+		this._renderRate(parseFloat(e.target.value));
 		this._saveCurrentSpeed();
 	}
 	// Nur oberhalb/unterhalb des Sliders klickbar + verschiebbar,
@@ -391,10 +430,7 @@ class Instance {
 		slider.value = newRate;
 		this._video.playbackRate = newRate;
 		this._updateSliderFill();
-		this._rateDisplay.innerText = `${newRate.toLocaleString(undefined, {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
-		})}x`;
+		this._renderRate(newRate);
 		this._saveCurrentSpeed();
 	}
 	_updateSliderFill() {
@@ -427,6 +463,10 @@ class Instance {
 	async _updateControlVisibility() {
 		let values = await chrome.storage.local.get({ "show-slider": true });
 		this._slider.style.display = values["show-slider"] ? "block" : "none";
+	}
+	async _updateValueVisibility() {
+		let values = await chrome.storage.local.get({ "show-value": true });
+		this._rateDisplay.style.display = values["show-value"] ? "" : "none";
 	}
 	_insert() {
 		let timeDisplay = this._controlsContainer.querySelector(".ytp-time-display");

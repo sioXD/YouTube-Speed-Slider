@@ -8,14 +8,16 @@ let maxSpeedPlus = document.getElementById("maxSpeedPlus");
 let maxSpeedMinus = document.getElementById("maxSpeedMinus");
 let wheelStepPlus = document.getElementById("wheelStepPlus");
 let wheelStepMinus = document.getElementById("wheelStepMinus");
+let showValue = document.getElementById("showValue");
 let resetBtn = document.getElementById("resetBtn");
 
 // Standardwerte
 const DEFAULT_VALUES = {
 	"min-speed": 0,
-	"max-speed": 5.0,
+	"max-speed": 3.0,
 	"wheel-step": 0.1,
 	"save-speed": "never",
+	"show-value": true,
 };
 
 // Min Speed +/- Buttons
@@ -96,6 +98,11 @@ wheelStep.addEventListener("change", async (e) => {
 	}
 });
 
+// Show Speed Value Option
+showValue.addEventListener("change", (e) => {
+	chrome.storage.local.set({ "show-value": e.target.checked });
+});
+
 // Save Speed Option
 saveSpeed.addEventListener("change", (e) => {
 	chrome.storage.local.set({ "save-speed": e.target.value });
@@ -128,6 +135,7 @@ async function updateUI() {
 	maxSpeed.value = values["max-speed"].toFixed(2);
 	wheelStep.value = values["wheel-step"].toFixed(2);
 	saveSpeed.value = values["save-speed"];
+	showValue.checked = values["show-value"];
 }
 
 // Initialisierung
@@ -135,7 +143,7 @@ updateUI();
 
 chrome.storage.onChanged.addListener((changes, area) => {
 	if (area === "local") {
-		const keys = ["min-speed", "max-speed", "wheel-step", "save-speed"];
+		const keys = ["min-speed", "max-speed", "wheel-step", "save-speed", "show-value"];
 		if (keys.some((k) => changes[k])) {
 			updateUI();
 		}

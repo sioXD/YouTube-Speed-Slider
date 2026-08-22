@@ -140,6 +140,12 @@
 				padding: 4px 8px;
 				outline: none;
 			}
+			input[type="checkbox"] {
+				width: 16px;
+				height: 16px;
+				cursor: pointer;
+				accent-color: #f44336;
+			}
 		</style>
 	</head>
 	<body>
@@ -174,10 +180,14 @@
 					<button type="button" class="speed-btn" id="wheelStepPlus">+</button>
 				</div>
 			</div>
-			<div class="note">Standard: Min 0, Max 5.00, Wheel Step 0.1</div>
+			<div class="note">Standard: Min 0, Max 3.00, Wheel Step 0.1</div>
 		</div>
 
 		<div class="control-group">
+			<div class="save-option">
+				<label for="showValue">Show Speed Value:</label>
+				<input type="checkbox" id="showValue" />
+			</div>
 			<div class="save-option">
 				<label for="saveSpeed">Save Speed:</label>
 				<select id="saveSpeed">
@@ -190,7 +200,7 @@
 
 		<button class="reset-btn" id="resetBtn">Reset to Default</button>
 
-		<div id="version" class="note" style="text-align: center; margin: 5px 0 0 0">v2.1.4 - upgraded on 18.08.26</div>
+		<div id="version" class="note" style="text-align: center; margin: 5px 0 0 0">v2.1.5 - upgraded on 23.08.26</div>
 
 		<script src="popup.js"></script>
 	</body>
