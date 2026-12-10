@@ -1,6 +1,6 @@
 # AGENTS.md — YouTube Speed Slider
 
-Firefox MV3 extension (plain JS/CSS/HTML, no build step).
+Firefox & Chrome MV3 extension (plain JS/CSS/HTML, no build step).
 
 ## Commands
 
@@ -19,15 +19,14 @@ npm install --global web-ext
 - `src/content.js` — main content script (injected on `*://*.youtube.com/*`)
 - `src/popup/popup.html` + `src/popup/popup.js` — extension popup (settings)
 - `manifest.json` — extension manifest (contains Gecko ID `{f70c3909-be56-453d-975a-28c2321de710}`)
-- `pack.ps1` — modifies `popup.html` with version + date, then runs `web-ext build`
+- `pack.ps1` / `pack.sh` — stamps `popup.html` with version + date, then builds both Firefox (`*-firefox.zip`) and Chrome (`*-chrome.zip`, without `browser_specific_settings`) archives via `web-ext build`
 - `docs/` — marketing landing page (not part of the extension)
 
 ## Workflow quirks
 
 - **No tests, no linter.** Only Prettier formatting (`useTabs: true, tabWidth: 4, singleQuote: false, semi: true, printWidth: 120`).
 - VSCode formats on save with `esbenp.prettier-vscode`.
-- `options_ui` in manifest references `pages/options.html` — this file does **not** exist yet (unimplemented).
-- **Release:** push a `v*` tag. CI via `.github/workflows/release.yml` needs `echo "" | pwsh -File pack.ps1` because pack.ps1 prompts on error. AMO publish requires `AMO_ENABLED` org var + `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` secrets.
+- **Release:** bump `"version"` in `manifest.json` and push to `main`. CI via `.github/workflows/release.yml` checks that the version changed and tag doesn't exist, runs `echo "" | pwsh -File pack.ps1`, creates a GitHub Release with both Firefox & Chrome ZIPs, and optionally publishes the built Firefox package to AMO (`AMO_ENABLED` var + `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` secrets).
 - CI runs `pack.ps1` via `pwsh` on Ubuntu — works because it only does file manipulation + `web-ext build`.
 - No `package.json`; `web-ext` must be installed globally.
 - All settings stored in `chrome.storage.local`.
