@@ -167,15 +167,6 @@ class Instance {
 	_create() {
 		let container = document.createElement("div");
 		container.className = "pbspeed-container";
-		container.style = `
-			margin: 8px;
-			margin-left: 0;
-			display: flex;
-			padding: 0 4px;
-			align-items: center;
-			border-radius: 28px;
-			background: rgba(0, 0, 0, 0.3);
-		`;
 
 		let inner = document.createElement("div");
 		inner.className = "pbspeed-inner";
@@ -184,12 +175,33 @@ class Instance {
 			const style = document.createElement("style");
 			style.id = "pbspeed-slider-style";
 			style.textContent = `
+            .pbspeed-container {
+                margin: var(--yt-delhi-pill-top-height, 8px) 8px var(--yt-delhi-pill-top-height, 8px) 0 !important;
+                height: var(--yt-delhi-pill-height, 40px) !important;
+                display: flex !important;
+                padding: 0 4px !important;
+                align-items: center !important;
+                box-sizing: border-box !important;
+                border-radius: 28px !important;
+                background: var(--yt-sys-color-baseline--overlay-background-medium-light, rgba(0, 0, 0, 0.3)) !important;
+                backdrop-filter: var(--yt-frosted-glass-backdrop-filter-override, blur(16px)) !important;
+                text-shadow: 0 0 2px rgb(0, 0, 0) !important;
+            }
+            .ytp-big-mode:not(.ytp-xsmall-width-mode) .pbspeed-container {
+                height: var(--yt-delhi-big-mode-pill-height, 48px) !important;
+                margin-top: var(--yt-delhi-big-mode-pill-top-height, 12px) !important;
+                margin-bottom: var(--yt-delhi-big-mode-pill-top-height, 12px) !important;
+            }
+            .ytp-xsmall-width-mode .pbspeed-container {
+                height: 40px !important;
+            }
             .pbspeed-slider::-webkit-slider-thumb {
                 -webkit-appearance: none;
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: #eee;
+                background: #ffffff;
+                filter: drop-shadow(rgba(0, 0, 0, 0.8) 0px 0px 1px);
                 cursor: pointer;
                 border: none;
                 margin-top: -5px;
@@ -198,49 +210,62 @@ class Instance {
                 width: 12px;
                 height: 12px;
                 border-radius: 50%;
-                background: #eee;
+                background: #ffffff;
+                filter: drop-shadow(rgba(0, 0, 0, 0.8) 0px 0px 1px);
                 cursor: pointer;
                 border: none;
             }
             .pbspeed-slider::-webkit-slider-runnable-track {
                 height: 2px;
                 border-radius: 2px;
-                background: linear-gradient(to right, #eee var(--fill, 0%), rgba(255, 255, 255, 0.25) var(--fill, 0%));
-            	width: 60px;
-				}
+                background: linear-gradient(to right, #ffffff var(--fill, 0%), rgba(255, 255, 255, 0.2) var(--fill, 0%));
+                width: 100%;
+            }
             .pbspeed-slider::-moz-range-track {
-                height: 2.5px;
+                height: 2px;
                 border-radius: 2px;
-                background: rgba(255, 255, 255, 0.25);
-				width: 60px;
+                background: rgba(255, 255, 255, 0.2);
+                width: 100%;
             }
             .pbspeed-slider::-moz-range-progress {
-                height: 2.5px;
+                height: 2px;
                 border-radius: 2px;
-                background: #eee;
+                background: #ffffff;
             }
             .pbspeed-inner {
-                margin: 8px 0 !important;
+                height: calc(100% - 8px) !important;
+                margin: 0 !important;
                 border-radius: 28px !important;
-                background: rgba(0, 0, 0, 0) !important;
-                transition: background 0.2s !important;
+                background-color: transparent !important;
+                transition: background-color 0.2s cubic-bezier(0.05, 0, 0, 1) !important;
                 display: flex !important;
                 align-items: center !important;
             }
             .pbspeed-inner:hover {
-                background: rgba(255, 255, 255, 0.1) !important;
+                background-color: var(--yt-sys-color-baseline--overlay-button-secondary, rgba(255, 255, 255, 0.1)) !important;
+            }
+            .pbspeed-inner:active {
+                background-color: var(--yt-sys-color-baseline--overlay-tonal-hover, rgba(255, 255, 255, 0.2)) !important;
             }
             .rdisplay {
-                padding: 0 3px !important;
+                padding: 0 4px !important;
                 border-radius: 28px !important;
-                background: rgba(0, 0, 0, 0) !important;
+                background: transparent !important;
                 display: flex !important;
                 align-items: center !important;
-                height: 32px !important;
+                height: 100% !important;
+                font-size: 14px !important;
+                font-weight: 500 !important;
+                line-height: 1 !important;
+                user-select: none !important;
+            }
+            .ytp-big-mode:not(.ytp-xsmall-width-mode) .rdisplay {
+                font-size: 16px !important;
             }
             .pbspeed-slider {
                 width: 0 !important;
                 min-width: 0 !important;
+                height: 16px !important;
                 opacity: 0;
                 margin: 0 !important;
                 -webkit-appearance: none;
@@ -248,20 +273,36 @@ class Instance {
                 appearance: none;
                 background: transparent !important;
                 border: none !important;
+                outline: none !important;
+                cursor: pointer;
+                /* YouTube volume slider uses: 0.2s cubic-bezier(0.05, 0, 0, 1) (open: 0,0,0.2,1 / close: 0.4,0,1,1) — intentionally kept at 0.3s ease */
                 transition: width 0.3s ease, opacity 0.3s ease, margin 0.3s ease !important;
             }
             .pbspeed-container.slider-visible .pbspeed-slider {
-                width: 5em !important;
+                width: 52px !important;
                 opacity: 1;
-                margin: 12px !important;
-                margin-left: 0 !important;
+                margin: 0 12px 0 4px !important;
+            }
+            .ytp-big-mode:not(.ytp-xsmall-width-mode) .pbspeed-container.slider-visible .pbspeed-slider {
+                width: 78px !important;
             }
             .pbspeed-value {
-                padding-left: 4px !important;
+                padding-left: 6px !important;
+                padding-right: 4px !important;
+                line-height: 1 !important;
             }
             .pbspeed-icon {
+                width: 24px !important;
+                height: 24px !important;
+                display: block !important;
+                flex-shrink: 0 !important;
+                filter: drop-shadow(rgba(0, 0, 0, 0.8) 0px 0px 1px) !important;
                 transform: scaleX(-1);
                 transition: transform 0.1s ease !important;
+            }
+            .ytp-xsmall-width-mode .pbspeed-icon {
+                width: 18px !important;
+                height: 18px !important;
             }
         `;
 			document.head.appendChild(style);
@@ -274,9 +315,6 @@ class Instance {
 		icon.setAttribute("width", "24");
 		icon.setAttribute("height", "24");
 		icon.setAttribute("fill", "currentColor");
-		icon.style.display = "inline";
-		icon.style.verticalAlign = "middle";
-		icon.style.marginRight = "2px";
 
 		const path = document.createElementNS(svgNS, "path");
 		path.setAttribute(
@@ -290,9 +328,7 @@ class Instance {
 
 		const display = document.createElement("div");
 		display.className = "rdisplay";
-		display.style.fontSize = "120%";
-		display.style.userSelect = "none";
-		display.append(icon, document.createTextNode(" "), rateDisplay);
+		display.append(icon, rateDisplay);
 
 		const slider = document.createElement("input");
 		slider.id = "slider";
@@ -301,13 +337,6 @@ class Instance {
 		slider.min = "0";
 		slider.max = "5";
 		slider.step = "0.1";
-		slider.style.cssText = `
-			height: 0.4em;
-			-webkit-appearance: none;
-			outline: none;
-			border-radius: 4px;
-			cursor: pointer;
-		`;
 
 		inner.append(display, slider);
 		container.appendChild(inner);
