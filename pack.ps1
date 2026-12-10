@@ -14,10 +14,11 @@ try {
 	$currentDate = Get-Date -Format "dd.MM.yy"
 
 	# Stamp version and date into popup.html
-	$popupPath = "src/popup/popup.html"
-	$popupContent = Get-Content $popupPath -Raw
+	$popupPath = (Resolve-Path "src/popup/popup.html").Path
+	$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+	$popupContent = [System.IO.File]::ReadAllText($popupPath, $utf8NoBom)
 	$popupContent = $popupContent -replace '(<div id="version"[^>]*>)[\s\S]*?(</div>)', "`$1v$version - upgraded on $currentDate`$2"
-	[System.IO.File]::WriteAllText((Resolve-Path $popupPath), $popupContent, [System.Text.UTF8Encoding]::new($false))
+	[System.IO.File]::WriteAllText($popupPath, $popupContent, $utf8NoBom)
 
 	$ignoreFiles = @(
 		"docs",
