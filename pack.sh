@@ -12,19 +12,60 @@ current_date=$(date +"%d.%m.%y")
 popup="src/popup/popup.html"
 sed -i "s|\(<div id=\"version\"[^>]*>\).*\(</div>\)|\1v$version - upgraded on $current_date\2|" "$popup"
 
-# Build with web-ext
+# Check web-ext
 if ! command -v web-ext &>/dev/null; then
 	echo "web-ext not found"
 	echo "Install it with: npm install --global web-ext"
 	exit 1
 fi
 
-web-ext build --ignore-files docs META-INF CHANGELOG.md CONTRIBUTING.md LICENSE original_README.md pack.ps1 README.md SECURITY.md
+ignore_files=(
+	docs
+	fuer_chrome
+	META-INF
+	AGENTS.md
+	CHANGELOG.md
+	CONTRIBUTING.md
+	LICENSE
+	original_README.md
+	pack.ps1
+	pack.sh
+	README.md
+	SECURITY.md
+	TODO.md
+)
 
-archive=$(ls -t web-ext-artifacts/*.zip 2>/dev/null | head -1)
-if [ -z "$archive" ]; then
-	echo "Error: web-ext did not produce a build artifact"
+firefox_zip="youtube_speed_slider-${version}-firefox.zip"
+chrome_zip="youtube_speed_slider-${version}-chrome.zip"
+
+# Build Firefox package
+web-ext build --filename "$firefox_zip" --ignore-files "${ignore_files[@]}"
+
+if [ ! -f "web-ext-artifacts/$firefox_zip" ]; then
+	echo "Error: web-ext did not produce Firefox build artifact"
 	exit 1
 fi
 
-echo "Package created successfully with Version $version ($current_date)"
+# Build Chrome package (without browser_specific_settings)
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT
+
+unzip -q "web-ext-artifacts/$firefox_zip" -d "$tmp_dir"
+node -e '
+const fs = require("fs");
+const p = process.argv[1];
+const manifest = JSON.parse(fs.readFileSync(p, "utf8"));
+delete manifest.browser_specific_settings;
+fs.writeFileSync(p, JSON.stringify(manifest, null, "\t") + "\n", "utf8");
+' "$tmp_dir/manifest.json"
+
+web-ext build --source-dir "$tmp_dir" --artifacts-dir web-ext-artifacts --filename "$chrome_zip"
+
+if [ ! -f "web-ext-artifacts/$chrome_zip" ]; then
+	echo "Error: web-ext did not produce Chrome build artifact"
+	exit 1
+fi
+
+echo "Packages created successfully with Version $version ($current_date):"
+echo "  - web-ext-artifacts/$firefox_zip"
+echo "  - web-ext-artifacts/$chrome_zip"

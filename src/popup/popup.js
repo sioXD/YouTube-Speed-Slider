@@ -49,7 +49,7 @@ minSpeed.addEventListener("change", async (e) => {
 // Max Speed +/- Buttons
 maxSpeedPlus.addEventListener("click", () => {
 	let value = parseFloat(maxSpeed.value) + 0.25;
-	if (value > parseFloat(minSpeed.value)) {
+	if (value > parseFloat(minSpeed.value) && value <= 16) {
 		maxSpeed.value = value.toFixed(2);
 		chrome.storage.local.set({ "max-speed": value });
 	}
@@ -57,7 +57,7 @@ maxSpeedPlus.addEventListener("click", () => {
 
 maxSpeedMinus.addEventListener("click", () => {
 	let value = parseFloat(maxSpeed.value) - 0.25;
-	if (value > parseFloat(minSpeed.value)) {
+	if (value > parseFloat(minSpeed.value) && value <= 16) {
 		maxSpeed.value = value.toFixed(2);
 		chrome.storage.local.set({ "max-speed": value });
 	}
@@ -65,7 +65,7 @@ maxSpeedMinus.addEventListener("click", () => {
 
 maxSpeed.addEventListener("change", async (e) => {
 	let value = parseFloat(e.target.value);
-	if (value > parseFloat(minSpeed.value)) {
+	if (value > parseFloat(minSpeed.value) && value <= 16) {
 		chrome.storage.local.set({ "max-speed": value });
 	} else {
 		await updateUI();
@@ -121,7 +121,7 @@ resetBtn.addEventListener("click", async () => {
 
 		// Seite neu laden um Änderungen sofort zu sehen
 		chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-			if (tabs[0].url.includes("youtube.com")) {
+			if (tabs[0]?.url?.includes("youtube.com")) {
 				chrome.tabs.reload(tabs[0].id);
 			}
 		});

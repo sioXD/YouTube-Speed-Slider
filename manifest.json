@@ -7,11 +7,15 @@
 		"default_popup": "src/popup/popup.html",
 		"default_title": "YouTube Speed Slider",
 		"default_icon": {
-			"48": "src/icons/icon.png"
+			"16": "src/icons/icon-16.png",
+			"48": "src/icons/icon-48.png",
+			"128": "src/icons/icon-128.png"
 		}
 	},
 	"icons": {
-		"48": "src/icons/icon.png"
+		"16": "src/icons/icon-16.png",
+		"48": "src/icons/icon-48.png",
+		"128": "src/icons/icon-128.png"
 	},
 	"content_scripts": [
 		{
@@ -20,11 +24,7 @@
 			"all_frames": true
 		}
 	],
-	"options_ui": {
-		"page": "pages/options.html",
-		"open_in_tab": false
-	},
-	"permissions": ["storage"],
+	"permissions": ["storage", "activeTab"],
 	"browser_specific_settings": {
 		"gecko": {
 			"id": "{f70c3909-be56-453d-975a-28c2321de710}",

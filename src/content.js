@@ -133,10 +133,23 @@ class Instance {
 		console.debug("LOADED: ", values);
 
 		if (values["save-speed"] === "always") {
-			this._video.playbackRate = values["last-speed"];
+			this._setPlaybackRate(values["last-speed"]);
 		} else {
-			this._video.playbackRate = 1.0;
+			this._setPlaybackRate(1.0);
 		}
+	}
+
+	_setPlaybackRate(rate) {
+		let clamped = Number(rate);
+		if (!Number.isFinite(clamped) || clamped <= 0) {
+			clamped = 0;
+		} else if (clamped < 0.0625) {
+			clamped = clamped < this._video.playbackRate ? 0 : 0.0625;
+		} else if (clamped > 16) {
+			clamped = 16;
+		}
+		this._video.playbackRate = clamped;
+		return clamped;
 	}
 
 	async _saveCurrentSpeed() {
@@ -167,15 +180,6 @@ class Instance {
 		let inner = document.createElement("div");
 		inner.className = "pbspeed-inner";
 
-		const speedIcon = `<svg class="pbspeed-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" style="
-			display: inline;
-			vertical-align: middle;
-			margin-right: 2px;
-		" fill="currentColor"><path d="M12 1c1.44 0 2.87.28 4.21.83a11 11 0 0 1 3.45 2.27l-1.81 1.05A9 9 0 0 0 3 12a9 9 0 0 0 18-.00l-.01-.44a8.99 8.99 0 0 0-.14-1.20l1.81-1.05A11.00 11.00 0 0 1 10.51 22.9 11 11 0 0 1 12 1Zm7.08 6.25-7.96 3.25a1.74 1.74 0 1 0 1.73 2.99l6.8-5.26a.57.57 0 0 0-.56-.98Z"></path></svg>`;
-		let displayHTML = `<div class="rdisplay" style="
-			font-size: 120%;
-			user-select: none;
-		">${speedIcon} <span class="pbspeed-value"></span></div>`;
 		if (!document.querySelector("#pbspeed-slider-style")) {
 			const style = document.createElement("style");
 			style.id = "pbspeed-slider-style";
@@ -188,6 +192,7 @@ class Instance {
                 background: #eee;
                 cursor: pointer;
                 border: none;
+                margin-top: -5px;
             }
             .pbspeed-slider::-moz-range-thumb {
                 width: 12px;
@@ -261,22 +266,58 @@ class Instance {
         `;
 			document.head.appendChild(style);
 		}
-		let sliderHTML = `<input id="slider" class="pbspeed-slider" type="range" min="0" max="5" step="0.1" style="
+
+		const svgNS = "http://www.w3.org/2000/svg";
+		const icon = document.createElementNS(svgNS, "svg");
+		icon.setAttribute("class", "pbspeed-icon");
+		icon.setAttribute("viewBox", "0 0 24 24");
+		icon.setAttribute("width", "24");
+		icon.setAttribute("height", "24");
+		icon.setAttribute("fill", "currentColor");
+		icon.style.display = "inline";
+		icon.style.verticalAlign = "middle";
+		icon.style.marginRight = "2px";
+
+		const path = document.createElementNS(svgNS, "path");
+		path.setAttribute(
+			"d",
+			"M12 1c1.44 0 2.87.28 4.21.83a11 11 0 0 1 3.45 2.27l-1.81 1.05A9 9 0 0 0 3 12a9 9 0 0 0 18-.00l-.01-.44a8.99 8.99 0 0 0-.14-1.20l1.81-1.05A11.00 11.00 0 0 1 10.51 22.9 11 11 0 0 1 12 1Zm7.08 6.25-7.96 3.25a1.74 1.74 0 1 0 1.73 2.99l6.8-5.26a.57.57 0 0 0-.56-.98Z"
+		);
+		icon.appendChild(path);
+
+		const rateDisplay = document.createElement("span");
+		rateDisplay.className = "pbspeed-value";
+
+		const display = document.createElement("div");
+		display.className = "rdisplay";
+		display.style.fontSize = "120%";
+		display.style.userSelect = "none";
+		display.append(icon, document.createTextNode(" "), rateDisplay);
+
+		const slider = document.createElement("input");
+		slider.id = "slider";
+		slider.className = "pbspeed-slider";
+		slider.type = "range";
+		slider.min = "0";
+		slider.max = "5";
+		slider.step = "0.1";
+		slider.style.cssText = `
 			height: 0.4em;
 			-webkit-appearance: none;
 			outline: none;
 			border-radius: 4px;
 			cursor: pointer;
-		"/>`;
-		inner.innerHTML = `${displayHTML}${sliderHTML}`;
+		`;
+
+		inner.append(display, slider);
 		container.appendChild(inner);
 
 		this._container = container;
 		this._inner = inner;
-		this._display = container.querySelector(".rdisplay");
-		this._rateDisplay = this._display.querySelector(".pbspeed-value");
-		this._icon = container.querySelector(".pbspeed-icon");
-		this._slider = container.querySelector(".pbspeed-slider");
+		this._display = display;
+		this._rateDisplay = rateDisplay;
+		this._icon = icon;
+		this._slider = slider;
 	}
 	_bind() {
 		this._boundRateChange = this._updateRateDisplay.bind(this);
@@ -384,9 +425,10 @@ class Instance {
 		icon.style.transform = `rotate(${angle}deg) scaleX(-1)`;
 	}
 	_onSliderInput(e) {
-		this._video.playbackRate = parseFloat(e.target.value);
+		const rate = this._setPlaybackRate(parseFloat(e.target.value));
+		this._slider.value = rate;
 		this._updateSliderFill();
-		this._renderRate(parseFloat(e.target.value));
+		this._renderRate(rate);
 		this._saveCurrentSpeed();
 	}
 	// Nur oberhalb/unterhalb des Sliders klickbar + verschiebbar,
@@ -427,8 +469,8 @@ class Instance {
 		newRate = Math.round(newRate / step) * step;
 		newRate = Math.max(min, Math.min(max, newRate));
 
+		newRate = this._setPlaybackRate(newRate);
 		slider.value = newRate;
-		this._video.playbackRate = newRate;
 		this._updateSliderFill();
 		this._renderRate(newRate);
 		this._saveCurrentSpeed();
@@ -450,14 +492,14 @@ class Instance {
 			let newRate = parseFloat(this._slider.value) + delta;
 			newRate = Math.max(parseFloat(this._slider.min), Math.min(parseFloat(this._slider.max), newRate));
 
-			this._video.playbackRate = newRate;
+			newRate = this._setPlaybackRate(newRate);
 			this._slider.value = newRate;
 			this._updateRateDisplay();
 			this._saveCurrentSpeed();
 		});
 	}
 	_onRdisplayClick(e) {
-		this._video.playbackRate = 1.0;
+		this._setPlaybackRate(1.0);
 		this._saveCurrentSpeed();
 	}
 	async _updateControlVisibility() {
